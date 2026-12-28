@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         build: [stock, fixed]
+        path: [w, m]
     defaults:
       run:
         shell: bash
@@ -29,7 +30,7 @@ jobs:
           7z x -y -odl dl/b.zip > /dev/null
           mv dl/blender-5.3.1-windows-x64 blender
           if [ "${{ matrix.build }}" = fixed ]; then
-            unzip -q dl/new.zip bonsai/__init__.py
+            python -m zipfile -e dl/new.zip x && mkdir bonsai && cp x/bonsai/__init__.py bonsai/
             patch -p1 < fix.patch
             python addzip.py dl/new.zip new/bonsai.zip bonsai/__init__.py
           else
@@ -37,4 +38,4 @@ jobs:
           fi
           ls -la old new
       - name: Update
-        run: bash run.sh ${{ matrix.build }}
+        run: bash run.sh ${{ matrix.build }} ${{ matrix.path }}
