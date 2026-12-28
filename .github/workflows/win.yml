@@ -1,0 +1,40 @@
+name: windows-update-10670
+on:
+  push:
+    branches: [test/windows-update-10670]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [stock, fixed]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Blender and Bonsai
+        run: |
+          set -e
+          mkdir old new dl
+          R=https://github.com/IfcOpenShell/IfcOpenShell/releases/download
+          curl -sfL -o dl/b.zip https://download.blender.org/release/Blender5.3/blender-5.3.1-windows-x64.zip &
+          curl -sfL -o old/bonsai.zip $R/bonsai-0.9.1-alpha2612191712/bonsai_py313-0.9.1-alpha261219-windows-x64.zip &
+          curl -sfL -o dl/new.zip $R/bonsai-0.9.1-alpha2612262150/bonsai_py313-0.9.1-alpha261226-windows-x64.zip &
+          wait
+          7z x -y -odl dl/b.zip > /dev/null
+          mv dl/blender-5.3.1-windows-x64 blender
+          if [ "${{ matrix.build }}" = fixed ]; then
+            unzip -q dl/new.zip bonsai/__init__.py
+            patch -p1 < fix.patch
+            python addzip.py dl/new.zip new/bonsai.zip bonsai/__init__.py
+          else
+            mv dl/new.zip new/bonsai.zip
+          fi
+          ls -la old new
+      - name: Update
+        run: bash run.sh ${{ matrix.build }}
